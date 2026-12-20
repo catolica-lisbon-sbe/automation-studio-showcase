@@ -167,15 +167,13 @@ dialog::backdrop { background: rgba(0,0,0,0.45); backdrop-filter: blur(2px); }
 .cta--card a { font-size: 13px; }
 .meta { margin: 0; font-size: 13px; color: var(--muted-fg); } .meta b { color: var(--fg); font-weight: 600; }
 button.more { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--primary-text); cursor: pointer; } .access { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-fg); }
-/* the dialog's foot: complexity, access and date as three labelled facts */
-.facts { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px 32px; margin: auto 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
+/* the dialog's foot: the complexity meter, then access and date as labelled facts under a line */
+.facts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; margin: 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .facts > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.facts > div:last-child:not(:first-child) { align-items: flex-end; text-align: right; }
 .facts dt { color: var(--muted-fg); }
 .facts dd { margin: 0; display: flex; align-items: center; gap: 6px; min-height: 20px; font-size: 14px; line-height: 20px; color: var(--fg); }
 .facts dd > svg { flex: none; width: 14px; height: 14px; color: var(--muted-fg); align-self: flex-start; margin-top: 3px; }
-.dlg .facts .meter { margin: 0; padding: 0; align-self: auto; font-size: 14px; color: var(--muted-fg); }
-.facts .meter b { font-weight: 600; }
-@media (max-width: 520px) { .facts { grid-template-columns: auto auto; } .facts .acc { grid-column: 1 / -1; grid-row: 2; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Principles and footer */
@@ -353,7 +351,8 @@ function open(t, card) {
     <div class="cols"><div>${media(t)}${t.links.length ? `<div class="cta">${links(t)}</div>` : ''}<p class="desc">${esc(t.description)}</p><p class="callout"><b>Benefit:</b> ${esc(t.benefit)}</p></div>
       <div><div class="smooth"><div class="tabs" role="tablist" aria-label="About this tool"><span class="pill" aria-hidden="true"></span>${tabs.map((n, i) => `<button type="button" role="tab" id="tab-${i}" aria-controls="pane" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${n}</button>`).join('')}</div>
         <div class="panewrap"><div class="pane" id="pane" role="tabpanel"></div></div></div>
-        <dl class="facts"><div><dt class="label">Complexity</dt><dd>${meter(t.complexity, t.complexityLabel)}</dd></div>${t.access ? `<div class="acc"><dt class="label">Access</dt><dd>${I.lock}<span>${esc(t.access)}</span></dd></div>` : ''}${t.date ? `<div><dt class="label">Date</dt><dd>${esc(t.date)}</dd></div>` : ''}</dl>
+        ${meter(t.complexity, t.complexityLabel)}
+        <dl class="facts">${t.access ? `<div class="acc"><dt class="label">Access</dt><dd>${I.lock}<span>${esc(t.access)}</span></dd></div>` : ''}${t.date ? `<div><dt class="label">Date</dt><dd>${esc(t.date)}</dd></div>` : ''}</dl>
       </div></div>
     <button class="close" type="button" aria-label="Close">${I.x}</button></div>`;
   const pane = dlg.querySelector('#pane'), tabBtns = [...dlg.querySelectorAll('[role=tab]')];
