@@ -415,6 +415,8 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
    cheers and shows the keys. Off, he is hidden and the page keeps all its keys and clicks. The button lets people choose a playful page
    (Tracinho on) or a focused one (off); its tooltip says so. toggleTitle: function (on) { return '...'; } gives it in the page's language,
    and TracinhoPlay.relabel() redraws it after a language switch. TracinhoPlay.setOn(true|false) and isOn() do the same from code.
+   Apple: apple: true drops a red apple on the floor line once that line is in view and he is awake. It waits there until you steer him to it;
+   he eats it in four bites and hops. The next one comes after 20 seconds of play. Never in the dark theme or with reduced motion, as he sleeps then.
    Never write a closing script tag inside this file: pasted inline, it would end the script early. */
 (function () {
   'use strict';
@@ -451,6 +453,12 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
     '#trc-layer .trc-talk { display: none; } #trc-layer .trc-talk.is-on { display: inline; }',
     '#trc-layer .trc-talk .trc-cap { stroke-width: 1.3; } #trc-layer .trc-talk .trc-glyph { stroke-width: 1.7; }',   /* the keys he says: keycaps */
     '.trc-dragging, .trc-dragging * { user-select: none !important; cursor: grabbing !important; }',
+    '#trc-layer .trc-apple { position: absolute; left: 0; top: 0; width: 22px; height: 24px; margin: -24px 0 0 -11px; visibility: hidden; will-change: transform; }',
+    '#trc-layer .trc-apple.is-on { visibility: visible; }',
+    '#trc-layer .trc-apple svg { display: block; width: 22px; height: 24px; overflow: visible; }',
+    '#trc-layer .trc-crumbs path { opacity: 0; }',
+    '#trc-layer .trc-crumbs.is-on path { animation: trc-crumb .45s ease-out; }',
+    '@keyframes trc-crumb { 0% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }',
     '@keyframes trc-strokes { 0% { opacity: 0; transform: scale(.3); } 12% { opacity: 1; transform: scale(1.15); } 30% { opacity: 1; transform: none; } 78% { opacity: 1; transform: translate(0, -2px); } 100% { opacity: 0; transform: translate(0, -3px); } }',
     '@keyframes trc-dust { 0% { opacity: 1; transform: none; } 70% { opacity: 1; transform: translateX(var(--dx)); } 100% { opacity: 0; transform: translateX(var(--dx)) scale(.7); } }',
     '@keyframes trc-zz { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -3px); } }'
@@ -483,11 +491,29 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
       '</svg>' +
     '</div>';
 
+  /* The apple, drawn like him: a colour that slips out of its ink outline. He bites it from the left (it is flipped when he comes from the right). */
+  var FRUIT = 'M12 9.6C9.2 7.6 4 8.4 4 14.2C4 19.6 7.4 23.4 10 23.4C11 23.4 11.3 22.9 12 22.9C12.7 22.9 13 23.4 14 23.4C16.6 23.4 20 19.6 20 14.2C20 8.4 14.8 7.6 12 9.6Z';
+  var BITES = [[5.5, 10.5, 5.4], [6.5, 18.5, 6.4], [13, 13.5, 6.2]];
+  function bites(id, grow) {
+    return '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="-4" y="-4" width="32" height="34"><rect x="-4" y="-4" width="32" height="34" fill="#fff"/>' +
+      BITES.map(function (b) { return '<circle data-bite="" cx="' + b[0] + '" cy="' + b[1] + '" r="' + (b[2] + grow) + '" fill="#000" visibility="hidden"/>'; }).join('') + '</mask>';
+  }
+  var APPLE =
+    '<div class="trc-apple" data-trc="apple"><svg xmlns="http://www.w3.org/2000/svg" class="as-trc" viewBox="0 0 24 26" aria-hidden="true" focusable="false">' +
+      '<defs>' + bites('trc-m-skin', 0) + bites('trc-m-flesh', -1.6) + '</defs>' +
+      '<g data-trc="fruit">' +
+        '<path d="' + FRUIT + '" fill="#fff3d6" mask="url(#trc-m-flesh)"/>' +
+        '<g mask="url(#trc-m-skin)"><path d="' + FRUIT + '" fill="#e0322b" transform="translate(1.2 1.2)"/><path d="' + FRUIT + '" fill="none" stroke="var(--trc-ink)" stroke-width="1.8" stroke-linejoin="round"/></g>' +
+        '<path d="M12 9.4C11.8 7 12.4 5 13.6 3.6" fill="none" stroke="var(--trc-ink)" stroke-width="1.8" stroke-linecap="round"/><path d="M13.4 6.4C14.4 3.4 17.6 2.6 20 3.6C19 6.4 16 7.6 13.4 6.4Z" fill="#2f9e44"/>' +
+      '</g>' +
+      '<g class="trc-crumbs" data-trc="crumbs" fill="none" stroke="#e0322b" stroke-width="2" stroke-linecap="round"><path style="--dx:-6px;--dy:-7px" d="M5 12h.01"/><path style="--dx:1px;--dy:-10px" d="M8 10h.01"/><path style="--dx:6px;--dy:-6px" d="M11 13h.01"/></g>' +
+    '</svg></div>';
+
   function start(cfg) {
     cfg = cfg || {};
     if (document.getElementById('trc-layer')) return;
     var st = document.createElement('style'); st.id = 'trc-play-css'; st.textContent = CSS; document.head.appendChild(st);
-    var layer = document.createElement('div'); layer.id = 'trc-layer'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = MARKUP;
+    var layer = document.createElement('div'); layer.id = 'trc-layer'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = (cfg.apple ? APPLE : '') + MARKUP;
     document.body.appendChild(layer);
     var q = function (n) { return layer.querySelector('[data-trc="' + n + '"]'); };
     /* On/off: a switch (cfg.toggle) hides him and gives the keys and clicks back to the page. */
@@ -575,6 +601,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
         spots.push({ el: el, left: r.left + sx, right: r.right + sx, top: r.bottom + sy, bottom: r.bottom + sy + 1, line: true });
       });
       if (me.atMoon && me.ground && me.ground !== 'floor') { var gl = spots.filter(function (o) { return o.el === me.ground.el; })[0]; if (gl) { me.ground = gl; underMoon(); } }
+      if (apple) { var ends = lineEnds(); apple.x = Math.max(ends[0], Math.min(ends[1], apple.x)); }
       if (me.ground === 'floor') me.y = FLOOR;
       else if (old) {
         var now = spots.filter(function (o) { return o.el === old; }).sort(function (a, b) { return Math.abs(a.top - me.y) - Math.abs(b.top - me.y); })[0];
@@ -603,6 +630,8 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
       curious: { svg: D(28.2, 21.6, 38, 21.6, 2.4, 3.2), rot: -7, follow: true },
       focused: { svg: D(29.4, 22.6, 35.6, 22.6, 2.3) },
       yawn: { svg: P('M24.6 18.4l5.4 1.3M40.4 18.4l-5.4 1.3') + '<ellipse class="as-trc__dot" cx="32.5" cy="24.9" rx="2.9" ry="3.7"/>', sq: -.16 },   /* his only mouth: an open one, while he yawns */
+      bite: { svg: HAPPY + '<ellipse class="as-trc__dot" cx="32.5" cy="26" rx="3" ry="2.5"/>', sq: -.08 },   /* eating: mouth open, then shut as he munches */
+      munch: { svg: HAPPY + P('M30.6 26.2h3.8'), sq: .05 },
       tired: { svg: P('M24.9 21.4a2.7 2.7 0 0 0 5.4 0ZM34.7 21.4a2.7 2.7 0 0 0 5.4 0Z', 'as-trc__dot') + P('M24.6 21.4h6M34.4 21.4h6') },
       sad: { svg: D(26.4, 23.6, 38.6, 23.6, 2.4), sq: .07 },
       dizzy: { svg: P('M27.6 21.8m-2.6 0a2.6 2.6 0 1 0 5.2 0a1.6 1.6 0 1 0-3.2 0M37.4 21.8m-2.6 0a2.6 2.6 0 1 0 5.2 0a1.6 1.6 0 1 0-3.2 0'), rot: 5 },
@@ -611,12 +640,14 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
     var DOTS = { awake: 1, back: 1, up: 1, down: 1, curious: 1, focused: 1 };
     function feel(name, secs) { me.temp = name; me.tempT = secs; }
     function flash(el) { el.classList.remove('is-on'); void el.getBoundingClientRect(); el.classList.add('is-on'); }
-    function sleep() { me.asleep = true; me.idle = 14; zz.classList.add('is-on'); keys = {}; me.holdJump = false; }
+    function sleep() { me.asleep = true; me.eat = null; me.idle = 14; zz.classList.add('is-on'); keys = {}; me.holdJump = false; }
 
+    function seesApple() { return !!apple && me.ground === 'floor' && Math.abs(apple.x - me.x - BODY_W / 2) < 240; }
     function pickFace(dir) {
       if (me.held) return 'surprised';
       if (me.asleep) return 'asleep';
       if (me.goMoon) return 'tired';
+      if (me.eat) return me.eat.shut > 0 ? 'munch' : 'bite';
       if (me.tempT > 0) return me.temp;
       if (!me.ground) {
         if (me.vy < 0 && me.holdJump) return 'effort';
@@ -630,6 +661,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
         var b = me.ground, edge = me.face > 0 ? b.right - (me.x + BODY_W) : me.x - b.left;
         if (keys.down || (edge < 12 && Math.abs(me.vx) < 40)) return 'down';
       }
+      if (seesApple()) return 'awake';
       if (me.stillT > 1.2) {
         for (var i = 0; i < spots.length; i++) {
           var o = spots[i], above = me.y - FEET - o.bottom;
@@ -653,8 +685,10 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
       var f = FACES[name];
       me.rot += ((f.rot || 0) - me.rot) * Math.min(1, dt * 10);
       var tx = 0, ty = 0;
-      if (name === 'back') tx = -me.face * 2.4;
+      if (me.eat) { tx = me.face * 5; ty = .6; }
+      else if (name === 'back') tx = -me.face * 2.4;
       else if (me.lookT > 0) { me.lookT -= dt; var k = me.lookT; tx = k > 1.2 ? -3 : k > .5 ? 3 : 0; ty = -1; }
+      else if (f.follow && seesApple()) { tx = apple.x > me.x + BODY_W / 2 ? 3.4 : -3.4; ty = 1; }   /* he has seen the apple */
       else if (f.follow) {
         tx = me.face * 2.2;
         if (mouse) {
@@ -729,6 +763,57 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
     }
     function wake() { me.atMoon = false; me.idle = 0; if (me.asleep) { me.asleep = false; zz.classList.remove('is-on'); me.squash = -.2; } }
 
+    /* The apple (cfg.apple): h is its height above the floor line; bites counts what he has eaten of it. */
+    var appleEl = q('apple'), fruit = q('fruit'), crumbs = q('crumbs'), apple = null, appleIn = 1;
+    var APPLE_HALF = 11, FIRST = 1, NEXT = 20;
+    function clearApple(wait) { apple = null; me.eat = null; appleIn = wait; if (appleEl) appleEl.classList.remove('is-on'); }
+    function drawBites() {
+      Array.prototype.forEach.call(appleEl.querySelectorAll('[data-bite]'), function (c, i) { c.setAttribute('visibility', i % BITES.length < apple.bites ? 'visible' : 'hidden'); });
+      fruit.style.display = apple.bites > BITES.length ? 'none' : '';
+    }
+    function lineEnds() {
+      var f = sel(cfg.floor), r = f && f.getBoundingClientRect();
+      return [Math.max(60, r ? r.left + window.scrollX + 12 : 0), Math.min(W - 60, r ? r.right + window.scrollX - 12 : W)];
+    }
+    function dropApple() {
+      var ends = lineEnds(), l = ends[0], e = ends[1];
+      if (e - l < 200) return;
+      var mid = me.x + BODY_W / 2, side = e - mid > mid - l ? 1 : -1;   /* on the side with more room, a short walk away */
+      apple = { x: Math.max(l, Math.min(e, mid + side * (150 + Math.random() * 130))), h: 80, v: 0, bites: 0, side: 1 };
+      drawBites(); appleEl.classList.add('is-on');
+    }
+    function snack(dt, dir) {
+      if (!appleEl || me.night) return dir;
+      var y = FLOOR - window.scrollY, seen = y > 60 && y < window.innerHeight + 4, down = me.ground === 'floor' && !me.held && !me.asleep;
+      if (!apple) {
+        if (!me.asleep && !me.held && !me.arriving) appleIn = Math.max(seen ? 0 : FIRST, appleIn - dt);   /* the last second only runs with the line in view */
+        if (appleIn <= 0 && seen && !me.asleep) dropApple();
+        if (!apple) return dir;
+      }
+      if (apple.h > 0 || apple.v) {   /* it falls and bounces */
+        apple.v -= 1500 * dt; apple.h += apple.v * dt;
+        if (apple.h <= 0) { apple.h = 0; apple.v = apple.v < -90 ? -apple.v * .42 : 0; }
+      }
+      if (!down || apple.h > 6) me.eat = null;
+      else {
+        var gap = apple.x - (me.x + BODY_W / 2), side = me.eat ? me.face : gap < 0 ? -1 : 1, reach = BODY_W / 2 + APPLE_HALF;
+        if (!me.eat && Math.abs(gap) < reach) { me.eat = { t: 0, shut: 0 }; me.face = side; me.tempT = 0; if (!apple.bites) apple.side = side; }
+        if (me.eat) {
+          dir = 0; me.vx = 0; me.idle = 0; me.stillT = 0;   /* he stands beside it until it is gone; a jump, a poke or a drag takes him away */
+          me.x += (apple.x - side * (reach - 1) - BODY_W / 2 - me.x) * Math.min(1, dt * 14);
+          me.eat.shut = Math.max(0, me.eat.shut - dt); me.eat.t += dt;
+          if (me.eat.t > .28 && apple.bites <= BITES.length) { me.eat.t = -.32; me.eat.shut = .32; apple.bites++; drawBites(); flash(crumbs); me.squash = .13; me.squashV = 0; }
+          else if (apple.bites > BITES.length && me.eat.t > .2) {   /* all gone: a happy hop */
+            clearApple(NEXT); feel('cheering', 1.6); flash(popT);
+            if (seen) { me.vy = -T.jump * .5; me.ground = null; me.fallFrom = me.y; me.walkedOff = false; me.holdJump = true; setTimeout(function () { me.holdJump = false; }, 200); }
+            return 0;
+          }
+        }
+      }
+      appleEl.style.transform = 'translate(' + apple.x.toFixed(1) + 'px,' + (FLOOR - apple.h).toFixed(1) + 'px) scaleX(' + apple.side + ')';
+      return dir;
+    }
+
     /* Dark theme or reduced motion: asleep under the moon, and nothing wakes him. */
     function night() {
       if (reduceMQ.matches) return true;
@@ -751,6 +836,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
         if (dir || me.held || !me.ground) { me.sleepIn = 0; me.tempT = 0; }
         else if ((me.sleepIn -= dt) <= 0) sleep();
       }
+      dir = snack(dt, dir);
       if (me.held) { me.ground = null; me.vx = 0; me.vy = 0; me.fallFrom = me.y; me.coyote = 0; }
       var target = dir * T.speed * (me.goMoon ? .3 : 1), acc = me.ground ? 14 : 6;
       me.vx += (target - me.vx) * Math.min(1, dt * acc);
@@ -857,6 +943,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
     }
     /* Switched on: he pops out of the button, flips through the air, lands on the first box below, cheers and says how to play. */
     function arrive() {
+      clearApple(FIRST);
       measure();
       var b = cfg.toggle && document.querySelector(cfg.toggle), r = b && (b.querySelector('[data-trc-set="on"]') || b).getBoundingClientRect();
       if (!r || !r.width) { place(); return; }
@@ -883,6 +970,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
     });
 
     function place() {
+      clearApple(FIRST);
       measure();
       var tag = homeLine();
       visited.clear(); me.vy = 0; me.vx = 0;
@@ -977,5 +1065,5 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
 })();
 
 TracinhoPlay.start({ platforms: '.card, .nums > div, .features > li, .filter', letters: 'h1.cover__name, h2', home: '.cover__top', moon: '#theme', floor: '.credit',
-  title: '.cover__name', titleReplay: '.cover__lock', keys: 'always', toggle: '#trc-btn', ready: function () { return document.querySelector('.credit') && document.querySelector('.card'); } });
+  title: '.cover__name', titleReplay: '.cover__lock', keys: 'always', toggle: '#trc-btn', apple: true, ready: function () { return document.querySelector('.credit') && document.querySelector('.card'); } });
 </script>
