@@ -1065,5 +1065,5 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
 })();
 
 TracinhoPlay.start({ platforms: '.card, .nums > div, .features > li, .filter', letters: 'h1.cover__name, h2', home: '.cover__top', moon: '#theme', floor: '.credit',
-  title: '.cover__name', titleReplay: '.cover__lock', keys: 'always', toggle: '#trc-btn', apple: true, ready: function () { return document.querySelector('.credit') && document.querySelector('.card'); } });
+  title: '.cover__name', titleReplay: '.cover__lock', keys: 'always', toggle: '#trc-btn', apple: false, ready: function () { return document.querySelector('.credit') && document.querySelector('.card'); } });
 </script>
