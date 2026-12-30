@@ -47,7 +47,6 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
 .cover__tagrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .cover__tagrow .theme { flex: none; color: var(--fg); } .cover__btns { display: flex; gap: 8px; flex: none; } /* Tracinho's button, then the theme toggle */ /* the theme toggle sits on the tagline line at the right, under the logo, as in the tools */
 
 /* Cover, as the design system's PortfolioHeader: the >_ tile beside the name, the tagline with a blue accent; then a hairline and the intro across the page. The numbers sit lower, in "In numbers" (StatBand). */
-.cover { background: var(--bg); }
 .cover .wrap { padding-block: calc(env(safe-area-inset-top, 0px) + 40px) 40px; display: flex; flex-direction: column; gap: 32px; }
 .cover__top { display: flex; flex-direction: column; gap: 16px; padding-bottom: 32px; border-bottom: 1px solid var(--border); }
 .cover__lock { display: flex; align-items: flex-start; gap: 24px; min-width: 0; }
@@ -417,6 +416,9 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
    and TracinhoPlay.relabel() redraws it after a language switch. TracinhoPlay.setOn(true|false) and isOn() do the same from code.
    Apple: apple: true drops a red apple on the floor line once that line is in view and he is awake. It waits there until you steer him to it;
    he eats it in four bites and hops. The next one comes after 20 seconds of play. Never in the dark theme or with reduced motion, as he sleeps then.
+   Rain: rain: true (or the seconds it takes to build up; true is 180) starts a few drops a minute into his first nap and grows into full rain, behind
+   the page's text and boxes. It goes on when he wakes, and it shows on his face: he looks up wide-eyed, beams, then savours it with his eyes closed; and stops only when he is switched off. It starts in the light theme only; never with reduced motion or on phones.
+   The page's own backgrounds must be on the body, or they hide it. shelter: a selector (a logo) that rain lands on; from its top down to his line stays dry.
    Never write a closing script tag inside this file: pasted inline, it would end the script early. */
 (function () {
   'use strict';
@@ -431,6 +433,9 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
     '@keyframes trc-launch { 0% { transform: none; } 25% { transform: scale(1.25, .6) translateY(3px); } 60% { transform: scale(.85, 1.25) translateY(-3px); } 100% { transform: none; } }',
     '@media (prefers-reduced-motion: reduce) { .trc-toggle.trc-launch svg { animation: none; } }',   /* the on/off button: icon only; the tool gives it its own button look */
     '@media (max-width: 639px) { .trc-toggle { display: none !important; } }',   /* no Tracinho on phones, so no switch either */
+    '.trc-rain { position: fixed; left: 0; top: 0; pointer-events: none; }',
+    '@media (max-width: 639px) { .trc-rain { display: none; } }',
+    '@media print { .trc-rain { display: none; } }',
     '#trc-layer [hidden] { display: none; }',
     '#trc-layer .trc-actor { position: absolute; left: 0; top: 0; width: 44px; height: 42.2px; will-change: transform; pointer-events: none; visibility: hidden; }',
     '#trc-layer .trc-actor svg { display: block; width: 44px; height: 42.2px; overflow: visible; transform-origin: 50% 99%; }',
@@ -586,7 +591,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
               if (l) { l.l = Math.min(l.l, r.left); l.r = Math.max(l.r, r.right); l.b = Math.max(l.b, r.bottom); }
               else lines.push({ t: r.top, l: r.left, r: r.right, b: r.bottom });
             });
-            lines.forEach(function (o) { spots.push({ el: el, left: o.l + sx, right: o.r + sx, top: o.t + (o.b - o.t) * .24 + sy, bottom: o.b + sy }); });
+            lines.forEach(function (o) { spots.push({ el: el, left: o.l + sx, right: o.r + sx, top: o.t + (o.b - o.t) * .24 + sy, bottom: o.b + sy, letters: true }); });
             return;
           }
           var r = el.getBoundingClientRect();
@@ -632,15 +637,18 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
       yawn: { svg: P('M24.6 18.4l5.4 1.3M40.4 18.4l-5.4 1.3') + '<ellipse class="as-trc__dot" cx="32.5" cy="24.9" rx="2.9" ry="3.7"/>', sq: -.16 },   /* his only mouth: an open one, while he yawns */
       bite: { svg: HAPPY + '<ellipse class="as-trc__dot" cx="32.5" cy="26" rx="3" ry="2.5"/>', sq: -.08 },   /* eating: mouth open, then shut as he munches */
       munch: { svg: HAPPY + P('M30.6 26.2h3.8'), sq: .05 },
+      gaze: { svg: D(27.6, 20.6, 37.4, 20.6, 3.3) + '<circle cx="28.7" cy="19.5" r=".9" fill="#fff" stroke="none"/><circle cx="38.5" cy="19.5" r=".9" fill="#fff" stroke="none"/>', up: 1.2, sq: -.05 },   /* waking to rain: up at the drops, wide-eyed */
+      beam: { svg: HAPPY, up: .6, rot: -4, sq: -.05 },   /* then delighted */
+      savour: { svg: P('M25 20.8q2.6 2.3 5.2 0M34.8 20.8q2.6 2.3 5.2 0'), up: .8, sway: 2.5 },   /* then eyes closed, face to the rain; no mouth in any of the three (owner, 30/12/2026) */
       tired: { svg: P('M24.9 21.4a2.7 2.7 0 0 0 5.4 0ZM34.7 21.4a2.7 2.7 0 0 0 5.4 0Z', 'as-trc__dot') + P('M24.6 21.4h6M34.4 21.4h6') },
       sad: { svg: D(26.4, 23.6, 38.6, 23.6, 2.4), sq: .07 },
       dizzy: { svg: P('M27.6 21.8m-2.6 0a2.6 2.6 0 1 0 5.2 0a1.6 1.6 0 1 0-3.2 0M37.4 21.8m-2.6 0a2.6 2.6 0 1 0 5.2 0a1.6 1.6 0 1 0-3.2 0'), rot: 5 },
       shy: { svg: D(26.8, 23.4, 36.6, 23.4, 2.4) + P('M22.6 26.8l1.2-1.4M24.6 26.8l1.2-1.4M39.8 26.8l1.2-1.4M41.8 26.8l1.2-1.4') }
     };
-    var DOTS = { awake: 1, back: 1, up: 1, down: 1, curious: 1, focused: 1 };
+    var DOTS = { gaze: 1, awake: 1, back: 1, up: 1, down: 1, curious: 1, focused: 1 };
     function feel(name, secs) { me.temp = name; me.tempT = secs; }
     function flash(el) { el.classList.remove('is-on'); void el.getBoundingClientRect(); el.classList.add('is-on'); }
-    function sleep() { me.asleep = true; me.eat = null; me.idle = 14; zz.classList.add('is-on'); keys = {}; me.holdJump = false; }
+    function sleep() { me.asleep = true; me.eat = null; me.joy = 0; me.idle = 14; zz.classList.add('is-on'); keys = {}; me.holdJump = false; }
 
     function seesApple() { return !!apple && me.ground === 'floor' && Math.abs(apple.x - me.x - BODY_W / 2) < 240; }
     function pickFace(dir) {
@@ -683,9 +691,10 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
       var drawn = me.blink > 0 && DOTS[name] ? 'blink' : name;
       if (drawn !== me.shown) { faceEl.innerHTML = FACES[drawn].svg; me.shown = drawn; }
       var f = FACES[name];
-      me.rot += ((f.rot || 0) - me.rot) * Math.min(1, dt * 10);
+      me.rot += ((f.sway ? f.sway * Math.sin(performance.now() / 520) : f.rot || 0) - me.rot) * Math.min(1, dt * 10);
       var tx = 0, ty = 0;
       if (me.eat) { tx = me.face * 5; ty = .6; }
+      else if (f.up) ty = -f.up;
       else if (name === 'back') tx = -me.face * 2.4;
       else if (me.lookT > 0) { me.lookT -= dt; var k = me.lookT; tx = k > 1.2 ? -3 : k > .5 ? 3 : 0; ty = -1; }
       else if (f.follow && seesApple()) { tx = apple.x > me.x + BODY_W / 2 ? 3.4 : -3.4; ty = 1; }   /* he has seen the apple */
@@ -703,6 +712,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
 
     /* ---------- Motion ---------- */
     function jump() {
+      me.joy = 0;
       if (me.ground || me.coyote > 0) {
         me.vy = -T.jump; me.ground = null; me.coyote = 0; me.flips = 0; me.holdJump = true; me.fallFrom = me.y; me.walkedOff = false; me.tempT = 0;
         me.squash = -.28; me.squashV = 0; wake();
@@ -761,7 +771,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
       var mx = moonX(); me.x = mx != null ? mx : tag.right - BODY_W - 24;
       me.x = Math.max(tag.left, Math.min(tag.right - BODY_W, me.x)); me.y = tag.top;
     }
-    function wake() { me.atMoon = false; me.idle = 0; if (me.asleep) { me.asleep = false; zz.classList.remove('is-on'); me.squash = -.2; } }
+    function wake() { me.atMoon = false; me.idle = 0; if (me.asleep) { me.asleep = false; zz.classList.remove('is-on'); me.squash = -.2; if (rain.on) { me.joy = .001; me.joyWait = 8; } } }
 
     /* The apple (cfg.apple): h is its height above the floor line; bites counts what he has eaten of it. */
     var appleEl = q('apple'), fruit = q('fruit'), crumbs = q('crumbs'), apple = null, appleIn = 1;
@@ -836,7 +846,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
         if (dir || me.held || !me.ground) { me.sleepIn = 0; me.tempT = 0; }
         else if ((me.sleepIn -= dt) <= 0) sleep();
       }
-      dir = snack(dt, dir);
+      dir = snack(dt, dir); greet(dt, dir);
       if (me.held) { me.ground = null; me.vx = 0; me.vy = 0; me.fallFrom = me.y; me.coyote = 0; }
       var target = dir * T.speed * (me.goMoon ? .3 : 1), acc = me.ground ? 14 : 6;
       me.vx += (target - me.vx) * Math.min(1, dt * acc);
@@ -897,8 +907,8 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
       var bob = moving ? -Math.abs(Math.sin(me.step)) * 2.5 : 0;
       /* the keys he says stay until you press one; awake for 5s with no key, he says them again, but only until you have used the keys once; never while he sleeps or is held */
       if (me.asleep || me.held) { if (hintT > 0) { hintT = 0; hint.classList.remove('is-on'); } me.noKey = 0; }
-      else if (hinted && !me.usedKeys && hintT <= 0 && hintWait <= 0 && (me.noKey = (me.noKey || 0) + dt) > 5) { me.noKey = 0; hintT = 1; hint.classList.add('is-on'); }
-      if (hintWait > 0 && (hintWait -= dt) <= 0) { hintT = 1; hint.classList.add('is-on'); }
+      else if (hinted && !me.joy && !me.usedKeys && hintT <= 0 && hintWait <= 0 && (me.noKey = (me.noKey || 0) + dt) > 5) { me.noKey = 0; hintT = 1; hint.classList.add('is-on'); }
+      if (hintWait > 0 && !me.joy && (hintWait -= dt) <= 0) { hintT = 1; hint.classList.add('is-on'); }
       if (hintT > 0) {
         var left = me.x + BODY_W + 105 * U > W;   /* the arrow keys and space reach 50 units past his body */
         if (left !== hint.isLeft) { hint.isLeft = left; if (left) hint.setAttribute('transform', 'translate(62 0) scale(-1 1)'); else hint.removeAttribute('transform'); }
@@ -925,15 +935,116 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
       }
     }
 
+    /* He wakes and it is raining: once he stands still it all happens on his face. The keys, a poke or a drag come first. */
+    function greet(dt, dir) {
+      if (!me.joy) return;
+      if (me.joy > .25 && (me.held || dir || keys.down || !me.ground || !rain.on)) { me.joy = 0; if (dir) feel('beam', 1.2); return; }   /* off he goes, still beaming */
+      if (me.held || dir || !me.ground || Math.abs(me.vx) > 20) { me.joy = .001; if (!rain.on || (me.joyWait -= dt) <= 0) me.joy = 0; return; }
+      var was = me.joy, at = function (t) { return was < t && me.joy >= t; };
+      me.joy += dt; me.idle = 0;
+      if (at(.25)) { me.goMoon = false; me.sleepIn = 0; feel('surprised', .5); flash(popT); }
+      if (at(.75)) feel('gaze', 1.5);
+      if (at(2.2)) feel('beam', 2);
+      if (at(4.1)) feel('savour', 3.2);
+      if (at(7.2)) { me.joy = 0; feel('happy', 1); }
+    }
+
+    /* The rain (cfg.rain). Drops fall in the window, behind the page; splashes and ripples stay where they land on the page, in front of it. */
+    var RAIN = cfg.rain ? (cfg.rain === true ? 180 : +cfg.rain) : 0;
+    var DROP_AFTER = 60;   /* seconds asleep before the first drop */
+    var rain = { nap: 0, on: false, p: 0, gain: 0, t: 0, due: 0, drops: [], hits: [], back: null, front: null, w: 0, h: 0 };
+    function rainCanvas(z) {
+      var c = document.createElement('canvas'); c.className = 'trc-rain'; c.style.zIndex = z; c.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(c); return c;
+    }
+    function rainSize() {
+      var w = document.documentElement.clientWidth, h = window.innerHeight, d = Math.min(2, window.devicePixelRatio || 1);
+      if (rain.back && w === rain.w && h === rain.h && d === rain.d) return;
+      if (!rain.back) { rain.back = rainCanvas(-1); rain.front = rainCanvas(39); }
+      rain.w = w; rain.h = h; rain.d = d;
+      [rain.back, rain.front].forEach(function (c) { c.width = w * d; c.height = h * d; c.style.width = w + 'px'; c.style.height = h + 'px'; });
+    }
+    function dryArea() {   /* the shelter (cfg.shelter), from its top down to his line, on the page */
+      var line = homeLine(), el = cfg.shelter && line ? Array.prototype.filter.call(document.querySelectorAll(cfg.shelter), function (e) { return e.getClientRects().length; })[0] : null;
+      if (!el) return null;
+      var r = el.getBoundingClientRect(), a = { l: r.left + window.scrollX - 6, r: r.right + window.scrollX + 6, t: r.top + window.scrollY, b: line.top };
+      return a.b > a.t ? a : null;
+    }
+    function rainEnd() {
+      if (rain.back) { rain.back.remove(); rain.front.remove(); }
+      rain.back = rain.front = null; rain.drops = []; rain.hits = []; rain.gain = 0; rain.on = false;
+    }
+    function weather(dt) {
+      if (!RAIN) return;
+      rain.nap = on && me.ready && me.asleep && !me.night && window.innerWidth >= 640 ? rain.nap + dt : 0;
+      if (rain.nap > DROP_AFTER && !rain.on) { rain.on = true; rain.p = 0; rain.due = 1; }   /* his first nap brings the first drop */
+      if (!on) rain.on = false;   /* only his switch stops it */
+      if (!rain.on && !rain.back) return;
+      if (reduceMQ.matches || window.innerWidth < 640) { if (rain.back) rainEnd(); return; }
+      rain.t += dt; rain.p = Math.min(1, rain.p + dt / RAIN); rain.gain += ((rain.on ? 1 : 0) - rain.gain) * Math.min(1, dt * 2.5);
+      if (!rain.on && rain.gain < .02) { rainEnd(); return; }
+      rainSize();
+      var w = rain.w, h = rain.h, sx = window.scrollX, sy = window.scrollY, wind = -.05 + .15 * Math.sin(rain.t * .5),   /* it sways, unhurried, from side to side */
+          swell = 1 - .4 * rain.p * (.5 + .5 * Math.sin(rain.t * .22)),   /* and the shower swells and eases */
+          i, j, q, o;
+      if (rain.on) rain.due += .9 * Math.exp(rain.p * 5.6) * swell * Math.min(2, w / 680) * dt;
+      while (rain.due >= 1) {   /* it falls in soft curtains that drift across the page */
+        rain.due -= 1;
+        var x = Math.random() * (w + h * .4) - h * .2, c = .5 + .5 * Math.sin(x / 95 + rain.t * .55) * Math.sin(x / 210 - rain.t * .3);
+        if (rain.p > .3 && Math.random() > .35 + .65 * c) continue;
+        var z = Math.random(); rain.drops.push({ x: x, y: -24, z: z, v: 240 + 270 * z, l: 7 + 17 * z, pass: Math.random() > .28, pool: Math.random() });
+      }
+      var tops = spots.filter(function (o) { return !o.letters && o.top > sy - 20 && o.top < sy + h + 20; });
+      var dry = dryArea(), isDry = function (x, y) { return !!dry && x > dry.l && x < dry.r && y > dry.t && y <= dry.b + 1; };
+      var deep = Math.min(60, Math.max(0, document.documentElement.scrollHeight - FLOOR - 6)), him = me.y - 15;
+      for (i = rain.drops.length - 1; i >= 0; i--) {
+        q = rain.drops[i];
+        var was = q.y + sy, hit = 0; q.y += q.v * dt; q.x += q.v * wind * dt;
+        var now = q.y + sy, px = q.x + sx;
+        if (dry && q.z > .35 && !q.roof && was <= dry.t && now > dry.t && isDry(px, now)) { q.roof = true; if (!q.pass) rain.hits.push({ x: px, y: dry.t, z: q.z, t: 0, pool: false, r: Math.random() }); }   /* on the shelter's roof */
+        if (q.z > .35 && !isDry(px, now)) {   /* the near drops land; the far ones pass behind */
+          if (on && was < him && now >= him && px > me.x && px < me.x + BODY_W) hit = him;
+          for (j = 0; !hit && j < tops.length; j++) { o = tops[j]; if (was < o.top && now >= o.top && px > o.left + 3 && px < o.right - 3 && !(o.line && (q.pass || (dry && px > dry.l && px < dry.r)))) hit = o.top; }
+        }
+        var bed = FLOOR + 3 + q.pool * deep; if (!hit && now >= bed) hit = bed;
+        if (hit) rain.hits.push({ x: px, y: hit, z: q.z, t: 0, pool: hit > FLOOR, r: Math.random() });
+        if (hit || q.y > h + 30) rain.drops.splice(i, 1);
+      }
+      var g = rain.back.getContext('2d'), f = rain.front.getContext('2d'), night = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      var near = night ? '#5c9bff' : '#0061FF', far = night ? '#3f6db5' : '#7fb0ff';
+      [g, f].forEach(function (k) { k.setTransform(rain.d, 0, 0, rain.d, 0, 0); k.globalAlpha = 1; k.clearRect(0, 0, w, h); k.lineCap = 'round'; });
+      g.save();
+      if (dry) { g.beginPath(); g.rect(0, 0, w, h); g.rect(dry.l - sx, dry.t - sy, dry.r - dry.l, dry.b - dry.t); g.clip('evenodd'); }
+      rain.drops.forEach(function (q) {
+        g.globalAlpha = (.22 + .38 * q.z) * rain.gain; g.strokeStyle = q.z > .35 ? near : far; g.lineWidth = .8 + 1.1 * q.z;
+        g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - wind * q.l, q.y - q.l); g.stroke();
+      });
+      g.restore();
+      f.strokeStyle = f.fillStyle = near;
+      for (i = rain.hits.length - 1; i >= 0; i--) {
+        q = rain.hits[i]; q.t += dt;
+        var k = Math.max(0, q.t) / (q.pool ? 1.1 : .38), X = q.x - sx, Y = q.y - sy;
+        if (k >= 1) { rain.hits.splice(i, 1); continue; }
+        if (q.pool) {   /* a ripple below the footer line */
+          f.lineWidth = .9;
+          for (j = 0; j < 2; j++) { var r = (k - j * .2) * (9 + 15 * q.z); if (r <= 0) continue; f.globalAlpha = (1 - k) * (.16 + .38 * q.z) * rain.gain; f.beginPath(); f.ellipse(X, Y, r, r * .24, 0, 0, 7); f.stroke(); }
+        } else {   /* a splash: three small drops */
+          var e = 4 + 5 * q.z; f.globalAlpha = (1 - k) * .8 * rain.gain;
+          [-1, -.25, .85].forEach(function (a, n) { f.beginPath(); f.arc(X + a * e * k * (1 + q.r * .4), Y - Math.sin(Math.PI * k * .85) * e * (n === 1 ? 1.25 : .8) - .8, 1, 0, 7); f.fill(); });
+        }
+      }
+    }
+
     var last = 0;
     function frame(now) {
       var dt = Math.min(.033, (now - (last || now)) / 1000); last = now;
       if (me.ready && on) step(dt);
+      weather(dt);
       requestAnimationFrame(frame);
     }
 
     function setOn(v) {
-      on = !!v;
+      on = !!v; if (!on) { rain.on = false; me.joy = 0; }
       layer.style.display = on ? '' : 'none';
       keys = {}; me.holdJump = false; grab = null; me.held = false;
       hintT = 0; hintWait = 0; hint.classList.remove('is-on');
@@ -1014,7 +1125,7 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
         if (me.ground) { me.dropped = me.ground !== 'floor' ? me.ground.el : null; me.ground = null; me.vy = -260; me.fallFrom = me.y; me.walkedOff = false; me.scared = true; me.wokeFall = true; feel('surprised', .9); }
         return;
       }
-      wake(); me.squash = .3; flash(popT);
+      me.joy = 0; wake(); me.squash = .3; flash(popT);
       if (hinted) { hintT = 0; hint.classList.remove('is-on'); hintWait = 1; }   /* poked again: he says how to play again */
       var now = performance.now(); me.tickles = me.tickles.filter(function (t) { return now - t < 3000; }); me.tickles.push(now);
       if (me.tickles.length >= 3) { feel('shy', 1.8); me.tickles = []; } else feel('wink', 1);
@@ -1065,5 +1176,5 @@ grid.addEventListener('click', (e) => { if (e.target.closest('a')) return; const
 })();
 
 TracinhoPlay.start({ platforms: '.card, .nums > div, .features > li, .filter', letters: 'h1.cover__name, h2', home: '.cover__top', moon: '#theme', floor: '.credit',
-  title: '.cover__name', titleReplay: '.cover__lock', keys: 'always', toggle: '#trc-btn', apple: false, ready: function () { return document.querySelector('.credit') && document.querySelector('.card'); } });
+  title: '.cover__name', titleReplay: '.cover__lock', keys: 'always', toggle: '#trc-btn', apple: false, rain: true, shelter: '.cover__logos .logo', ready: function () { return document.querySelector('.credit') && document.querySelector('.card'); } });
 </script>
